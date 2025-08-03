@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<!-- version 2 -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>מחולל תפזורת עם AI</title>
+  <style>
+    /* כל ה-CSS שלך נשאר בדיוק אותו הדבר, אין צורך לשנות כלום כאן */
+    body { font-family: 'Segoe UI', 'wf_SegoeUI', 'Segoe WP', Tahoma, Arial, sans-serif; background-color: #f0f7ff; background-image: url("data:image/svg+xml,%3Csvg width='52' height='26' viewBox='0 0 52 26' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill-rule='evenodd'%3E%3Cg fill='%23a1c4fd' fill-opacity='0.2'%3E%3Cpath d='M10 10c0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6h2c0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4 3.314 0 6 2.686 6 6 0 2.21 1.79 4 4 4v2c-3.314 0-6-2.686-6-6 0-2.21-1.79-4-4-4-3.314 0-6-2.686-6-6zm25.464-1.95l8.486 8.486-1.414 1.414-8.486-8.486 1.414-1.414z' /%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; min-height: 100vh; color: #343a40; }
+    h1 { color: #0056b3; text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1); font-size: 2.2em; margin-bottom: 30px; }
+    .controls { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(5px); padding: 20px 25px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15); margin-bottom: 30px; width: 90%; max-width: 600px; border: 1px solid rgba(0, 86, 179, 0.2); }
+    .controls label { margin-left: 10px; font-weight: 600; color: #495057; display: block; margin-bottom: 5px; }
+    .controls input, .controls textarea, .controls button, .controls select { margin-top: 5px; margin-bottom: 15px; padding: 12px; border-radius: 8px; border: 1px solid #ced4da; width: 100%; box-sizing: border-box; font-size: 16px; touch-action: manipulation; transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+    .controls input:focus, .controls textarea:focus, .controls select:focus { border-color: #007bff; box-shadow: 0 0 0 0.25rem rgba(0,123,255,.25); outline: none; }
+    .controls button { background-color: #007bff; color: white; border: none; cursor: pointer; transition: background-color 0.2s ease-in-out, transform 0.1s ease; font-weight: 500; padding: 12px 20px; }
+    .controls button:hover:not(:disabled) { background-color: #0056b3; }
+    .controls button:active:not(:disabled) { transform: translateY(1px); }
+    .controls button:disabled { background-color: #a1c4fd; cursor: not-allowed; }
+    .input-group { display: flex; gap: 10px; align-items: flex-end; }
+    .input-group > div { flex: 1; }
+    .input-group label { margin-bottom: 5px; }
+    .ai-section { border: 1px solid #a1c4fd; border-radius: 8px; padding: 15px; margin-top: 20px; background-color: #f0f7ff; }
+    .ai-section legend { font-weight: bold; color: #0056b3; padding: 0 10px; }
+    #ai-status { font-size: 14px; color: #0056b3; height: 20px; text-align: center; }
+    #puzzle-container-display { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 90%; }
+    .puzzle-display-wrapper { width: 100%; max-width: 480px; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .puzzle { background: white; border: 2px solid #007bff; border-radius: 10px; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1); padding: 15px; width: 100%; box-sizing: border-box; }
+    .puzzle h3 { text-align: center; color: #0056b3; margin-top: 5px; margin-bottom: 15px; font-size: 1.2em; }
+    .puzzle table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+    .puzzle td { border: 1px solid #b8daff; text-align: center; padding: 0; font-size: 15px; color: #333; width: 30px; height: 30px; line-height: 30px; font-weight: 500; background-color: #f8f9fa; transition: background-color 0.2s; }
+    .puzzle td:hover { background-color: #e9ecef; }
+    #puzzle-container-display .puzzle td.highlight { background-color: #ffd700; color: #212529; font-weight: bold; border-radius: 50%; box-shadow: 0 0 10px rgba(255, 215, 0, 0.8); transform: scale(1.1); }
+    .word-list-display { text-align: right; font-size: 14px; color: #343a40; width: 100%; max-width: 460px; background-color: #e9f5ff; padding: 10px 15px; border-radius: 8px; border: 1px solid #a1c4fd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .word-list-display strong { color: #0056b3; }
+    @media print { body { background-image: none !important; background-color: #fff !important; padding: 0 !important; margin: 0 !important; font-size: 10pt; } .controls, .no-print, #toggle-solution-btn, #puzzle-container-display, .ai-section { display: none !important; } .print-page { width: 100%; min-height: 96vh; display: flex; flex-wrap: wrap; justify-content: space-around; align-content: space-between; padding: 0.5cm; box-sizing: border-box; page-break-after: always; } .print-page:last-child { page-break-after: avoid; } .print-puzzle-item { page-break-inside: avoid !important; border: 1px solid #555; box-shadow: none; padding: 5px; margin: 3px; box-sizing: border-box; background: white !important; display: flex; flex-direction: column; } .print-puzzle-item .puzzle-solution-table { margin-top: 4px; border-top: 1px dashed #777; padding-top: 2px; } .print-puzzle-item h3, .print-puzzle-item .solution-title { font-size: 8pt; margin-top: 0; margin-bottom: 2px; color: #000; text-align: center; } .print-puzzle-item .solution-title { font-weight: bold; font-size: 7pt; } .print-puzzle-item table { width: 100%; table-layout: fixed; } .print-puzzle-item td { border: 1px solid #666; color: #000; background-color: #fff !important; text-align: center; padding: 0 !important; line-height: 1; font-size: 6pt; } .print-puzzle-item.puzzle-size-small td { font-size: 7pt; } .print-puzzle-item.puzzle-size-medium td { font-size: 6pt; } .print-puzzle-item.puzzle-size-large td { font-size: 5pt; } .print-puzzle-item .puzzle-solution-table td.highlight { background-color: #ccc !important; -webkit-print-color-adjust: exact !important; color-adjust: exact !important; font-weight: bold; } .print-puzzle-item .word-list-print { border-top: 1px solid #aaa; margin-top: 4px; padding-top: 3px; font-size: 6.5pt; text-align: right; color: #000; line-height: 1.2; } .print-puzzle-item .word-list-print strong { color: #000; font-weight: bold; } @page { margin: 0; size: A4; } #print-area { display: none; } @media screen { #print-area { display: none; } } @media print { body > *:not(#print-area) { display: none !important; } #print-area { display: block !important; } } }
+  </style>
+</head>
+<body>
+  <h1>מחולל תפזורת עם AI</h1>
+  <div class="controls no-print">
+    <label for="words">הכנס מילים (מופרדות בפסיק):</label>
+    <textarea id="words" rows="3" placeholder="לדוגמה: שמש, ירח, כוכב... או השתמש ב-AI למטה"></textarea>
+
+    <fieldset class="ai-section">
+      <legend>עזרה מהבינה המלאכותית (Gemini)</legend>
+      <label for="ai-prompt">מה לחפש? (למשל: 15 מילים מפרשת ואתחנן)</label>
+      <textarea id="ai-prompt" rows="2" placeholder="בקש מה-AI רשימת מילים..."></textarea>
+      <button id="generate-words-btn">הצע לי מילים!</button>
+      <div id="ai-status"></div>
+    </fieldset>
+
+    <div class="input-group">
+        <div>
+            <label for="size">גודל תפזורת (5-20):</label>
+            <input type="number" id="size" min="5" max="20" value="10">
+        </div>
+        <div>
+            <label for="versionCount">כמות גרסאות (לפחות 1):</label>
+            <input type="number" id="versionCount" min="1" value="1"> 
+        </div>
+    </div>
+    <div class="input-group">
+        <div>
+            <label for="difficulty">רמת קושי:</label>
+            <select id="difficulty">
+              <option value="easy">קלה (אופקי, אנכי)</option>
+              <option value="advanced">מתקדמת (כולל אלכסונים)</option>
+            </select>
+        </div>
+        <div>
+            <label for="puzzlesPerPage">תפזורות בעמוד הדפסה (1-9):</label>
+            <input type="number" id="puzzlesPerPage" min="1" max="9" value="4">
+        </div>
+    </div>
+    <button id="generate-btn">צור תפזורת</button>
+    <button id="toggle-solution-btn" class="no-print">הצג פתרון</button>
+    <button id="print-btn" class="no-print">הדפס</button>
+  </div>
+  <div id="puzzle-container-display"></div>
+  <div id="print-area"></div>
+  <script>
+    let showSolution = false; 
+    let currentWords = [];
+    let generatedPuzzlesData = []; 
+
+    const generateBtn = document.getElementById('generate-btn');
+    const toggleSolutionBtn = document.getElementById('toggle-solution-btn');
+    const printBtn = document.getElementById('print-btn');
+    const wordsTextarea = document.getElementById('words');
+
+    const aiPromptTextarea = document.getElementById('ai-prompt');
+    const generateWordsBtn = document.getElementById('generate-words-btn');
+    const aiStatusDiv = document.getElementById('ai-status');
+
+    function addButtonListeners(button, callback) {
+      button.addEventListener('click', callback);
+      button.addEventListener('touchstart', (e) => {
+        e.preventDefault(); 
+        callback();
+      }, { passive: false });
+    }
+
+    addButtonListeners(generateBtn, generatePuzzlesVisual);
+    addButtonListeners(toggleSolutionBtn, toggleSolutionVisual);
+    addButtonListeners(printBtn, prepareAndPrintPuzzles);
+    addButtonListeners(generateWordsBtn, fetchWordsFromAI);
+    
+    // זו הפונקציה שפונה ל"מתווך" שלנו בנטלייפי
+    async function fetchWordsFromAI() {
+        const userPrompt = aiPromptTextarea.value.trim();
+
+        if (!userPrompt) {
+            alert("אנא כתוב בקשה לקבלת מילים.");
+            return;
+        }
+
+        generateWordsBtn.disabled = true;
+        aiStatusDiv.textContent = "חושב... אנא המתן...";
+
+        // הכתובת היא עכשיו ל"מתווך" שלנו ב-Netlify, לא לגוגל ישירות
+        const API_URL = '/.netlify/functions/generate-words';
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ prompt: userPrompt })
+            });
+            
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'שגיאה לא ידועה מהשרת.');
+            }
+
+            const generatedText = data.words;
+            
+            wordsTextarea.value = generatedText;
+            aiStatusDiv.textContent = "המילים נוצרו בהצלחה!";
+
+        } catch (error) {
+            console.error("שגיאה ביצירת מילים:", error);
+            aiStatusDiv.textContent = `אופס, משהו השתבש.`;
+            alert(`שגיאה: ${error.message}. ודא שחיבור האינטרנט תקין.`);
+        } finally {
+            generateWordsBtn.disabled = false;
+            setTimeout(() => { aiStatusDiv.textContent = "" }, 4000);
+        }
+    }
+
+    // --- שאר קוד ה-JavaScript שלך (אין צורך לשנות) ---
+    function generatePuzzlesDataInternal(words, size, difficulty, versionCount) {
+        const hebrewDirections = {
+            easy: [ { dr: 0, dc: 1 }, { dr: 1, dc: 0 } ],
+            advanced: [ { dr: 0, dc: 1 }, { dr: 1, dc: 0 }, { dr: 1, dc: 1 }, { dr: 1, dc: -1 } ]
+        };
+        const directions = hebrewDirections[difficulty];
+        let puzzles = [];
+        let allPuzzlesGeneratedSuccessfully = true;
+        for (let v = 0; v < versionCount; v++) {
+            let grid = Array(size).fill(null).map(() => Array(size).fill(''));
+            let currentPositions = [];
+            let allWordsPlacedInVersion = true;
+            const sortedWords = [...words].sort((a, b) => b.length - a.length);
+            for (const word of sortedWords) {
+                let placed = false;
+                let attempts = 0;
+                while (!placed && attempts < 350) { 
+                    const dir = directions[Math.floor(Math.random() * directions.length)];
+                    const row = Math.floor(Math.random() * size);
+                    const col = Math.floor(Math.random() * size);
+                    if (canPlaceWord(grid, word, row, col, dir.dr, dir.dc, size)) {
+                        placeWord(grid, word, row, col, dir.dr, dir.dc, currentPositions);
+                        placed = true;
+                    }
+                    attempts++;
+                }
+                if (!placed) {
+                    console.warn(`לא הצלחתי למקם את המילה: "${word}" בגרסה ${v+1}.`);
+                    allWordsPlacedInVersion = false;
+                    allPuzzlesGeneratedSuccessfully = false;
+                }
+            }
+            const hebrewAlphabet = "אבגדהוזחטיכלמנסעפצקרשת";
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    if (!grid[i][j]) {
+                        grid[i][j] = hebrewAlphabet[Math.floor(Math.random() * hebrewAlphabet.length)];
+                    }
+                }
+            }
+            puzzles.push({ grid, positions: currentPositions, id: `puzzle_data_${v}`, size: size, allWordsPlaced: allWordsPlacedInVersion, versionNum: v + 1 });
+        }
+        return { puzzles, success: allPuzzlesGeneratedSuccessfully };
+    }
+    function generatePuzzlesVisual() {
+      const wordsInput = wordsTextarea.value.trim();
+      const size = parseInt(document.getElementById('size').value);
+      const difficulty = document.getElementById('difficulty').value;
+      const versionCount = parseInt(document.getElementById('versionCount').value);
+      const displayContainer = document.getElementById('puzzle-container-display');
+      displayContainer.innerHTML = ''; 
+      generatedPuzzlesData = []; 
+      if (!wordsInput) { alert('אנא הכנס מילים לתפזורת!'); return; }
+      currentWords = wordsInput.split(',').map(word => word.trim().replace(/\s+/g, '')).filter(word => word && /^[א-ת]+$/.test(word));
+      if (currentWords.length === 0) { alert('אנא הכנס לפחות מילה אחת תקינה!'); return; }
+      if (versionCount < 1 ) { alert('כמות הגרסאות חייבת להיות לפחות 1!'); return; }
+      if (size < 5 || size > 20) { alert('גודל התפזורת חייב להיות בין 5 ל-20!'); return; }
+      const longestWordLength = Math.max(...currentWords.map(w => w.length));
+      if (longestWordLength > size) { alert(`אחת המילים ארוכה מדי (${longestWordLength} אותיות) לגודל התפזורת (${size}x${size}).`); return; }
+      const result = generatePuzzlesDataInternal(currentWords, size, difficulty, versionCount);
+      generatedPuzzlesData = result.puzzles; 
+      if (!result.success && versionCount > 0) { alert("שימו לב: בחלק מהגרסאות לא כל המילים שובצו בהצלחה."); }
+      generatedPuzzlesData.forEach(puzzleData => {
+        const puzzleDisplayWrapper = document.createElement('div');
+        puzzleDisplayWrapper.className = 'puzzle-display-wrapper';
+        const puzzleDiv = createPuzzleElement(puzzleData, `display_puzzle_${puzzleData.id}`, false, false, false);
+        puzzleDisplayWrapper.appendChild(puzzleDiv);
+        if (currentWords.length > 0) {
+            const wordListDiv = createWordListElement(false);
+            puzzleDisplayWrapper.appendChild(wordListDiv);
+        }
+        displayContainer.appendChild(puzzleDisplayWrapper);
+      });
+      if (generatedPuzzlesData.length > 0) {
+        showSolution = false; 
+        toggleSolutionBtn.textContent = "הצג פתרון";
+        updateVisualSolutionHighlights();
+      } else if (currentWords.length > 0 && versionCount > 0) { alert("לא הצלחנו ליצור תפזורות עם המילים והגודל שנבחרו."); }
+    }
+    function createWordListElement(isPrint) {
+        const wordListDiv = document.createElement('div');
+        wordListDiv.className = isPrint ? 'word-list-print' : 'word-list-display';
+        wordListDiv.innerHTML = '<strong>מילים לחיפוש:</strong><br>' + currentWords.join(', ');
+        return wordListDiv;
+    }
+    function createPuzzleElement(puzzleData, elementId, isPrint, includeSolutionTable, includeWordListPerPuzzle) {
+        const puzzleItemDiv = document.createElement('div');
+        puzzleItemDiv.className = isPrint ? 'print-puzzle-item' : 'puzzle'; 
+        puzzleItemDiv.id = elementId;
+        if (isPrint) { 
+            if (puzzleData.size <= 8) puzzleItemDiv.classList.add('puzzle-size-small');
+            else if (puzzleData.size <= 14) puzzleItemDiv.classList.add('puzzle-size-medium');
+            else puzzleItemDiv.classList.add('puzzle-size-large');
+        }
+        const puzzleContentDiv = document.createElement('div');
+        if (isPrint) puzzleContentDiv.className = 'puzzle-content';
+        let tableHTML = `<h3>גרסה ${puzzleData.versionNum}${!puzzleData.allWordsPlaced ? " (חלקית)" : ""}</h3><table>`;
+        for (let i = 0; i < puzzleData.size; i++) {
+          tableHTML += '<tr>';
+          for (let j = 0; j < puzzleData.size; j++) {
+            let cellClass = '';
+            if (!isPrint && showSolution && puzzleData.positions.some(pos => pos.row === i && pos.col === j)) {
+                cellClass = 'highlight';
+            }
+            tableHTML += `<td data-row="${i}" data-col="${j}" class="${cellClass}">${puzzleData.grid[i][j]}</td>`;
+          }
+          tableHTML += '</tr>';
+        }
+        tableHTML += '</table>';
+        puzzleContentDiv.innerHTML = tableHTML;
+        puzzleItemDiv.appendChild(puzzleContentDiv);
+        if (isPrint && includeWordListPerPuzzle && currentWords.length > 0) {
+            const wordListDiv = createWordListElement(true);
+            puzzleItemDiv.appendChild(wordListDiv);
+        }
+        if (isPrint && includeSolutionTable) {
+            const solutionDiv = document.createElement('div');
+            solutionDiv.className = 'puzzle-solution-table';
+            let solutionTableHTML = `<div class="solution-title">פתרון:</div><table>`;
+            for (let i = 0; i < puzzleData.size; i++) {
+                solutionTableHTML += '<tr>';
+                for (let j = 0; j < puzzleData.size; j++) {
+                    let cellClass = puzzleData.positions.some(pos => pos.row === i && pos.col === j) ? 'highlight' : '';
+                    solutionTableHTML += `<td data-row="${i}" data-col="${j}" class="${cellClass}">${puzzleData.grid[i][j]}</td>`;
+                }
+                solutionTableHTML += '</tr>';
+            }
+            solutionTableHTML += '</table>';
+            solutionDiv.innerHTML = solutionTableHTML;
+            puzzleItemDiv.appendChild(solutionDiv);
+        }
+        return puzzleItemDiv;
+    }
+    function canPlaceWord(grid, word, row, col, dRow, dCol, size) {
+      for (let i = 0; i < word.length; i++) {
+        const newRow = row + i * dRow;
+        const newCol = col + i * dCol;
+        if (newRow < 0 || newRow >= size || newCol < 0 || newCol >= size || (grid[newRow][newCol] && grid[newRow][newCol] !== word[i])) {
+          return false;
+        }
+      }
+      return true;
+    }
+    function placeWord(grid, word, row, col, dRow, dCol, positions) {
+      for (let i = 0; i < word.length; i++) {
+        const newRow = row + i * dRow;
+        const newCol = col + i * dCol;
+        grid[newRow][newCol] = word[i];
+        positions.push({ row: newRow, col: newCol, char: word[i] });
+      }
+    }
+    function updateVisualSolutionHighlights() {
+        generatedPuzzlesData.forEach(puzzleData => {
+            const puzzleElement = document.getElementById(`display_puzzle_${puzzleData.id}`);
+            if (!puzzleElement) return;
+            const cells = puzzleElement.querySelectorAll('td');
+            cells.forEach(cell => {
+                const row = parseInt(cell.getAttribute('data-row'));
+                const col = parseInt(cell.getAttribute('data-col'));
+                const isSolutionCell = puzzleData.positions.some(pos => pos.row === row && pos.col === col);
+                if (showSolution && isSolutionCell) { cell.classList.add('highlight'); } 
+                else { cell.classList.remove('highlight'); }
+            });
+        });
+    }
+    function toggleSolutionVisual() {
+      showSolution = !showSolution; 
+      toggleSolutionBtn.textContent = showSolution ? "הסתר פתרון" : "הצג פתרון";
+      if (generatedPuzzlesData.length > 0) { updateVisualSolutionHighlights(); }
+    }
+    function prepareAndPrintPuzzles() {
+        if (generatedPuzzlesData.length === 0) { alert("אין תפזורת להדפסה. נא ליצור תפזורת תחילה."); return; }
+        const puzzlesPerPageInput = document.getElementById('puzzlesPerPage');
+        let puzzlesPerPage = parseInt(puzzlesPerPageInput.value);
+        if (isNaN(puzzlesPerPage) || puzzlesPerPage < 1 || puzzlesPerPage > 9) { puzzlesPerPage = 4; puzzlesPerPageInput.value = 4; }
+        const printArea = document.getElementById('print-area');
+        printArea.innerHTML = ''; 
+        const totalPuzzles = generatedPuzzlesData.length;
+        let puzzlesProcessed = 0;
+        let printWithSolution = false;
+        if (showSolution) { if (confirm("הפתרון מוצג כעת בדפדפן. האם להדפיס את התפזורות עם הפתרונות מתחתיהן?")) { printWithSolution = true; } }
+        while (puzzlesProcessed < totalPuzzles) {
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'print-page';
+            let numCols = 1;
+            if (puzzlesPerPage === 2 ) numCols = 2;
+            else if (puzzlesPerPage === 3 || puzzlesPerPage === 4) numCols = 2;
+            else if (puzzlesPerPage >= 5 && puzzlesPerPage <=9 ) numCols = 3;
+            let flexBasis = `calc(${100 / numCols}% - ${numCols > 1 ? 8 : 0}px)`;
+            for (let i = 0; i < puzzlesPerPage && puzzlesProcessed < totalPuzzles; i++) {
+                const puzzleData = generatedPuzzlesData[puzzlesProcessed];
+                const puzzlePrintItem = createPuzzleElement(puzzleData, `print_item_${puzzleData.id}`, true, printWithSolution, true);
+                puzzlePrintItem.style.flexBasis = flexBasis;
+                puzzlePrintItem.style.maxWidth = flexBasis;
+                pageDiv.appendChild(puzzlePrintItem);
+                puzzlesProcessed++;
+            }
+            printArea.appendChild(pageDiv);
+        }
+        window.print();
+    }
+  </script>
+</body>
+</html>
